@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Executive CCS warehouse analytics">
+    <meta name="theme-color" content="#0b1f2a">
+    <title>CCS Executive Analytics</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/dashboard.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#overview" aria-label="CCS overview">
+          <span class="brand-mark">CCS</span>
+          <span>
+            <strong>Commerce Control</strong>
+            <small>Executive analytics</small>
+          </span>
+        </a>
+
+        <nav class="side-nav">
+          <a class="nav-link active" href="#overview" data-section="overview">
+            <span aria-hidden="true">⌂</span> Overview
+          </a>
+          <a class="nav-link" href="#sales-deliveries" data-section="sales-deliveries">
+            <span aria-hidden="true">↗</span> Sales &amp; Deliveries
+          </a>
+          <a class="nav-link" href="#customers" data-section="customers">
+            <span aria-hidden="true">◎</span> Customers
+          </a>
+          <a class="nav-link" href="#etl-quality" data-section="etl-quality">
+            <span aria-hidden="true">✓</span> ETL &amp; Quality
+          </a>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="status-dot"></span>
+          <div>
+            <strong>Read-only warehouse</strong>
+            <small>Masked analytics views</small>
+          </div>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <button id="sidebar-toggle" class="icon-button mobile-only" type="button" aria-label="Toggle navigation">☰</button>
+          <div class="topbar-title">
+            <span>CCS /</span>
+            <strong id="view-title">Overview</strong>
+          </div>
+
+          <div class="topbar-actions">
+            <form id="date-filter" class="date-filter" aria-label="Date range">
+              <div class="preset-group" aria-label="Quick date presets">
+                <button type="button" data-preset="7">7D</button>
+                <button type="button" data-preset="30" class="active">30D</button>
+                <button type="button" data-preset="all">All</button>
+              </div>
+              <label>
+                <span>From</span>
+                <input id="start-date" name="start_date" type="date">
+              </label>
+              <label>
+                <span>To</span>
+                <input id="end-date" name="end_date" type="date">
+              </label>
+              <button class="button button-primary apply-button" type="submit">Apply</button>
+            </form>
+
+            <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch theme" title="Switch theme">
+              <span aria-hidden="true">◐</span>
+            </button>
+            <button id="refresh-button" class="button button-secondary" type="button">Refresh</button>
+
+            <div id="session-control" class="session-control">
+              <div id="session-profile" class="session-profile" hidden>
+                <span id="session-user" class="session-user">Guest</span>
+                <span id="session-role" class="role-badge">Executive</span>
+              </div>
+              <button id="login-button" class="button button-secondary" type="button">Login</button>
+              <button id="logout-button" class="button button-quiet" type="button" hidden>Logout</button>
+            </div>
+          </div>
+        </header>
+
+        <main class="main-content">
+          <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+          <section id="overview" class="view-section" aria-labelledby="overview-title">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">Executive command center</p>
+                <h1 id="overview-title">Operations overview</h1>
+                <p class="muted">Sales, fulfillment, and source health in one decision-ready view.</p>
+              </div>
+              <div class="heading-meta">
+                <span id="period-label" class="period-label"></span>
+                <span id="last-refreshed" class="muted">Not refreshed yet</span>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <article class="kpi-card kpi-accent">
+                <span class="kpi-label">Net sales</span>
+                <strong id="sales-total" class="kpi-value">—</strong>
+                <span id="sales-currency" class="kpi-caption">Across all currencies</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Order lines</span>
+                <strong id="orders-total" class="kpi-value">—</strong>
+                <span class="kpi-caption">Warehouse sales lines</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Delivery attempts</span>
+                <strong id="deliveries-total" class="kpi-value">—</strong>
+                <span class="kpi-caption">Recorded fulfillment attempts</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Delivery success</span>
+                <strong id="delivery-rate" class="kpi-value">—</strong>
+                <span class="kpi-caption">Delivered / total attempts</span>
+              </article>
+            </div>
+
+            <div class="chart-grid">
+              <article class="panel chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Daily trend</p>
+                    <h2>Sales momentum</h2>
+                  </div>
+                  <span id="sales-trend-caption" class="muted">Net sales by day</span>
+                </div>
+                <canvas id="sales-chart" width="720" height="270" role="img" aria-label="Daily sales trend chart"></canvas>
+                <div id="sales-chart-legend" class="chart-legend"></div>
+              </article>
+
+              <article class="panel chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Warehouse mix</p>
+                    <h2>Delivery breakdown</h2>
+                  </div>
+                  <span class="muted">Attempts by warehouse</span>
+                </div>
+                <canvas id="delivery-chart" width="560" height="270" role="img" aria-label="Delivery attempts by warehouse chart"></canvas>
+                <div id="delivery-chart-legend" class="chart-legend"></div>
+              </article>
+            </div>
+
+            <div class="panel-grid">
+              <article class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Source freshness</p>
+                    <h2>Pipeline health</h2>
+                  </div>
+                  <span id="health-updated" class="muted"></span>
+                </div>
+                <div id="pipeline-list" class="pipeline-list">
+                  <p class="empty-state">Loading pipeline status…</p>
+                </div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Fulfillment</p>
+                    <h2>Average fulfillment</h2>
+                  </div>
+                </div>
+                <div class="fulfillment-highlight">
+                  <strong id="fulfillment-time">—</strong>
+                  <span>minutes per delivered attempt</span>
+                </div>
+                <div id="delivery-breakdown" class="table-wrap">
+                  <p class="empty-state">Loading delivery summary…</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="sales-deliveries" class="view-section" aria-labelledby="sales-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">Commercial performance</p>
+                <h1 id="sales-title">Sales &amp; Deliveries</h1>
+                <p class="muted">Search, inspect, and export the selected warehouse period.</p>
+              </div>
+            </div>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Warehouse aggregates</p>
+                  <h2>Daily sales</h2>
+                </div>
+                <div class="table-actions">
+                  <input id="sales-search" class="table-search" type="search" placeholder="Search sales…" aria-label="Search sales">
+                  <button class="button button-secondary" type="button" data-export="sales">Export CSV</button>
+                </div>
+              </div>
+              <div id="sales-table" class="table-wrap">
+                <p class="empty-state">Loading sales summary…</p>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Fulfillment outcomes</p>
+                  <h2>Delivery summary</h2>
+                </div>
+                <div class="table-actions">
+                  <input id="delivery-search" class="table-search" type="search" placeholder="Search deliveries…" aria-label="Search deliveries">
+                  <button class="button button-secondary" type="button" data-export="deliveries">Export CSV</button>
+                </div>
+              </div>
+              <div id="deliveries-table" class="table-wrap">
+                <p class="empty-state">Loading delivery summary…</p>
+              </div>
+            </article>
+          </section>
+
+          <section id="customers" class="view-section" aria-labelledby="customers-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">Privacy-safe directory</p>
+                <h1 id="customers-title">Masked customers</h1>
+                <p class="muted">Only masked contact fields and general location are available.</p>
+              </div>
+            </div>
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Current dimension rows</p>
+                  <h2>Customer directory</h2>
+                </div>
+                <div class="table-actions">
+                  <input id="customer-search" class="table-search" type="search" placeholder="Search customers…" aria-label="Search customers">
+                  <button class="button button-secondary" type="button" data-export="customers">Export CSV</button>
+                </div>
+              </div>
+              <div id="customer-table" class="table-wrap">
+                <p class="empty-state">Loading masked customer view…</p>
+              </div>
+            </article>
+          </section>
+
+          <section id="etl-quality" class="view-section" aria-labelledby="quality-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">Operational assurance</p>
+                <h1 id="quality-title">ETL &amp; Data Quality</h1>
+                <p class="muted">Run outcomes, quarantines, and source freshness from the warehouse control tables.</p>
+              </div>
+            </div>
+
+            <div class="quality-grid">
+              <article class="quality-card">
+                <span>Latest run</span>
+                <strong id="latest-run-status">—</strong>
+                <small id="latest-run-time">No run loaded</small>
+              </article>
+              <article class="quality-card quality-warning">
+                <span>Quality errors</span>
+                <strong id="quality-error-total">—</strong>
+                <small>error / critical checks</small>
+              </article>
+              <article class="quality-card quality-warning">
+                <span>Quarantined rows</span>
+                <strong id="quarantined-total">—</strong>
+                <small>rejected source rows</small>
+              </article>
+              <article class="quality-card">
+                <span>Successful rows</span>
+                <strong id="loaded-row-total">—</strong>
+                <small>latest 20 runs</small>
+              </article>
+            </div>
+
+            <article id="seed-data-callout" class="callout" hidden>
+              <strong>Seed-only control run</strong>
+              <span><code>seed_data</code> is a deterministic database seed run, not a source-system feed. It intentionally has no source watermark.</span>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Control-plane history</p>
+                  <h2>Recent pipeline runs</h2>
+                </div>
+                <span class="muted">Latest 20 runs</span>
+              </div>
+              <div id="pipeline-runs-table" class="table-wrap">
+                <p class="empty-state">Loading pipeline runs…</p>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Freshness</p>
+                  <h2>Source pipeline status</h2>
+                </div>
+              </div>
+              <div id="quality-pipeline-list" class="pipeline-list">
+                <p class="empty-state">Loading pipeline status…</p>
+              </div>
+            </article>
+          </section>
+
+          <footer class="page-footer">
+            <span>CCS Executive Analytics · Read-only warehouse views</span>
+            <span>Local demo session · No raw PII</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+
+    <div id="login-overlay" class="login-overlay" hidden>
+      <form id="login-form" class="login-card" novalidate>
+        <div class="login-brand">
+          <span class="brand-mark">CCS</span>
+          <div>
+            <p class="eyebrow">Secure dashboard session</p>
+            <h2>Welcome back</h2>
+          </div>
+        </div>
+        <p class="muted">Sign in with the local demo account configured in your untracked <code>.env</code>.</p>
+        <label>
+          <span>Username</span>
+          <input id="login-username" name="username" type="text" autocomplete="username" required>
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <button class="button button-primary login-submit" type="submit">Sign in</button>
+        <button id="login-cancel" class="button button-quiet" type="button">Continue as guest</button>
+        <small class="login-note">Demo authentication is optional and disabled unless <code>DASHBOARD_AUTH_ENABLED=true</code>.</small>
+      </form>
+    </div>
+  </body>
+</html>

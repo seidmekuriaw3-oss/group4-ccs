@@ -1,0 +1,76 @@
+name: CCS verification suite
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: group4-ccs-ci
+      POSTGRES_DB: ccs
+      POSTGRES_USER: ccs_ci
+      POSTGRES_PASSWORD: ci-only-not-secret
+      POSTGRES_PORT: "55432"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run unit and API tests
+        run: |
+          python -m pytest -q etl/tests dashboard/backend/tests
+
+      - name: Run integration and performance tests
+        run: |
+          python -m pytest -q tests/integration tests/performance
+
+      - name: Start disposable Compose database
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_USER=.*/POSTGRES_USER=${POSTGRES_USER}/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${POSTGRES_PASSWORD}/" .env
+          sed -i "s/^POSTGRES_PORT=.*/POSTGRES_PORT=${POSTGRES_PORT}/" .env
+          docker compose up -d --build --wait db
+
+      - name: Apply ETL procedures and analytics functions
+        run: |
+          docker compose exec -T db sh -lc \
+            'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            -f /opt/group4-ccs/sql/procedures/data_quality_checks.sql \
+            -f /opt/group4-ccs/sql/procedures/etl_run_batch.sql \
+            -f /opt/group4-ccs/sql/functions/analytics_functions.sql'
+
+      - name: Run idempotency and data-quality verification
+        run: |
+          python -m pytest -q ops/tests/test_etl_idempotency_and_dq.py
+
+      - name: Run RBAC and PII masking verification
+        run: |
+          docker compose exec -T db psql \
+            -v ON_ERROR_STOP=1 \
+            -U "$POSTGRES_USER" \
+            -d "$POSTGRES_DB" \
+            < ops/tests/test_rbac_and_pii_masking.sql
+
+      - name: Run static PITR verification
+        run: |
+          python -m pytest -q ops/tests/test_pitr_recovery.py
+
+      - name: Stop disposable database
+        if: always()
+        run: docker compose down -v --remove-orphans

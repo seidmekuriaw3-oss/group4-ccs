@@ -1,0 +1,1 @@
+"""Incremental source adapters."""

@@ -1,0 +1,63 @@
+name: ${COMPOSE_PROJECT_NAME:-group4-ccs}
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        POSTGRES_MAJOR: "16"
+    image: group4-ccs-postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ccs}
+      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env and set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+      TZ: UTC
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=60s
+      - -c
+      - "archive_command=test -f /var/lib/postgresql/wal_archive/%f || cp %p /var/lib/postgresql/wal_archive/%f"
+      - -c
+      - shared_preload_libraries=pg_stat_statements,pgaudit
+      - -c
+      - pgaudit.log=ddl,role,write
+      - -c
+      - pgaudit.log_parameter=off
+      - -c
+      - pgaudit.log_relation=on
+      - -c
+      - "log_line_prefix=%m [%p] %u@%d app=%a "
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - wal_archive:/var/lib/postgresql/wal_archive
+      - ./sql/migrations:/docker-entrypoint-initdb.d:ro
+      - ./sql/procedures:/opt/group4-ccs/sql/procedures:ro
+      - ./sql/functions:/opt/group4-ccs/sql/functions:ro
+      - ./sql/views:/opt/group4-ccs/sql/views:ro
+      - ./sql/seed:/opt/group4-ccs/sql/seed:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  postgres_data:
+  wal_archive:

@@ -110,7 +110,7 @@
   function formatDate(value) {
     if (!value) return "—";
     const date = new Date(value);
-    return Number.isNaNaN(date.getTime()) ? value : dateFormat.format(date);
+    return Number.isNaN(date.getTime()) ? value : dateFormat.format(date);
   }
 
   function selectCurrency(rows) {

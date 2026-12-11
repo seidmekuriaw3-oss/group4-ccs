@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -72,7 +73,7 @@ def load_config() -> AuthConfig:
         secret=os.getenv("DASHBOARD_AUTH_SECRET", ""),
         username=os.getenv("DASHBOARD_DEMO_USERNAME", ""),
         password=os.getenv("DASHBOARD_DEMO_PASSWORD", ""),
-        role=os.getenv("DASHBOARD_DEMO_ROLE", "Executive"),
+        role=os.getenv("DASHBOARD_DEMO_ROLE") or "Executive",
         ttl_seconds=_positive_integer(
             os.getenv("DASHBOARD_AUTH_TTL_SECONDS"), 28800
         ),
@@ -142,6 +143,8 @@ def verify_session(config: AuthConfig, token: str) -> AuthSession:
         if not hmac.compare_digest(signature, expected):
             raise ValueError("invalid signature")
         payload = json.loads(_decode(encoded_payload))
+        if not isinstance(payload, dict):
+            raise ValueError("invalid payload")
         username = payload.get("sub")
         role = payload.get("role")
         expires = payload.get("exp")
@@ -151,7 +154,15 @@ def verify_session(config: AuthConfig, token: str) -> AuthSession:
             raise ValueError("invalid expiry")
         if datetime.now(timezone.utc).timestamp() >= expires:
             raise ValueError("expired session")
-    except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+    except (
+        AttributeError,
+        binascii.Error,
+        ValueError,
+        TypeError,
+        KeyError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ):
         raise AuthError(401, "AUTH-INVALID", "Session is invalid or expired") from None
     return AuthSession(
         username,

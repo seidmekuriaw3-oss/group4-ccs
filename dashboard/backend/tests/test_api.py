@@ -107,3 +107,28 @@ def test_bearer_token_is_supported(monkeypatch) -> None:
     )
     assert response.status_code == 200
     assert response.json()["role"] == "Analyst"
+
+
+def test_pipeline_runs_endpoint_returns_safe_run_metadata(monkeypatch) -> None:
+    monkeypatch.setattr(
+        analytics_service,
+        "get_pipeline_runs",
+        lambda limit: [
+            {
+                "run_id": "00000000-0000-4000-8000-000000000001",
+                "pipeline_name": "group4_ccs",
+                "source_system": "oms",
+                "status": "succeeded",
+                "rows_extracted": 10,
+                "rows_loaded": 10,
+                "quality_error_count": 0,
+                "quarantined_row_count": 0,
+            }
+        ][:limit],
+    )
+
+    response = client.get("/api/health/runs?limit=1")
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["pipeline_name"] == "group4_ccs"
+    assert "watermark_value" not in response.json()["items"][0]

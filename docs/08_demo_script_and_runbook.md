@@ -23,6 +23,7 @@ python -m etl.run_pipeline --source dms --entity deliveries --pipeline-suffix de
 
 Start the dashboard with a reporting login. Confirm `/api/health/live`,
 `/api/health`, `/api/analytics/customers`, and `/api/metrics` in a browser.
+Use the local demo login from `.env`; never display the password on screen.
 
 ## 10-minute live runbook
 
@@ -33,8 +34,8 @@ Start the dashboard with a reporting login. Confirm `/api/health/live`,
 | 2-4 | Run WMS then DMS dimensions | staging and dimension row counts |
 | 4-6 | Run OMS sales and DMS deliveries | fact counts and net amount |
 | 6-7 | Show dashboard and masked customer endpoint | no raw PII fields |
-| 7-8 | Repeat OMS run | second run loads zero rows |
-| 8-9 | Show a partial invalid-row run or static evidence | quarantine and `partial` status |
+| 7-8 | Show theme, presets, charts, search, and CSV export | zero external dependencies |
+| 8-9 | Repeat OMS run and show ETL & Quality view | second run loads zero rows |
 | 9-10 | Show RBAC/PITR evidence and close | SQL gate, backup manifest, restore pause |
 
 Keep the live demo to the first six minutes if the host is slow.

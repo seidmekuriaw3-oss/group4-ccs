@@ -16,7 +16,7 @@ The target is 500 sales rows in under 30 seconds on the GitHub-hosted runner.
 The test records only elapsed time and loaded row count; it does not claim
 throughput on production hardware.
 
-At Phase 5 completion, the local Python suite completed with 23 passed and
+At the dashboard upgrade completion, the local Python suite completed with 26 passed and
 one opt-in PITR test skipped. The disposable PostgreSQL integration and
 performance tests passed, and the RBAC/PII SQL gate passed separately.
 

@@ -45,6 +45,28 @@ Open `http://127.0.0.1:8000/`. API documentation is at
 python -m pytest dashboard\backend\tests -q
 ```
 
+## Executive dashboard and local demo login
+
+The dashboard has a sidebar for Overview, Sales & Deliveries, Customers, and
+ETL & Quality. It includes 7D/30D/All presets, dark/light themes, manual
+refresh, Canvas charts, table search, and CSV export. All charts use local
+Canvas drawing and have no external network dependency.
+
+Authentication is optional and intended for local/demo use. Copy `.env.example`
+to `.env`, set a unique `DASHBOARD_AUTH_SECRET`, and replace the local demo
+password. The example login is `demo` with
+`change-me-local-demo-only`; this is not a production credential.
+
+The login creates an HttpOnly session cookie and also returns a bearer token
+for API/tool use. Logout clears the cookie. The frontend calls `/api/auth/me`
+on load and shows the active user and role badge.
+
+The ETL & Quality view reads `/api/health/pipelines` and
+`/api/health/runs?limit=20`. The runs endpoint uses a security-definer database
+function that exposes only safe status/count metadata. It does not expose
+watermark JSON, raw payloads, or PII. `seed_data` is explicitly labeled as a
+seed-only control run with no source watermark.
+
 For local development, set `DASHBOARD_DB_USER` and `DASHBOARD_DB_PASSWORD` in
 the process environment or a local, untracked `.env`. Create a reporting login
 and grant only the needed role membership using your approved credential

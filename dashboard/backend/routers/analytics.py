@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 
 from dashboard.backend.services import analytics_service
 
@@ -30,3 +30,10 @@ def masked_customers(
     limit: int = Query(default=10, ge=1, le=100),
 ) -> dict:
     return {"items": analytics_service.get_masked_customers(limit)}
+
+
+@router.get("/customers/{customer_key}/history")
+def customer_history(
+    customer_key: int = Path(..., ge=1),
+) -> dict:
+    return {"items": analytics_service.get_customer_history(customer_key)}

@@ -20,6 +20,7 @@
           </span>
         </a>
 
+        <span class="sidebar-section-label">Workspace</span>
         <nav class="side-nav">
           <a class="nav-link active" href="#overview" data-section="overview">
             <span aria-hidden="true">⌂</span> Overview
@@ -48,7 +49,7 @@
         <header class="topbar">
           <button id="sidebar-toggle" class="icon-button mobile-only" type="button" aria-label="Toggle navigation">☰</button>
           <div class="topbar-title">
-            <span>CCS /</span>
+            <span class="topbar-kicker">Executive workspace</span>
             <strong id="view-title">Overview</strong>
           </div>
 
@@ -73,12 +74,18 @@
             <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch theme" title="Switch theme">
               <span aria-hidden="true">◐</span>
             </button>
+            <button id="print-report" class="button button-secondary" type="button" aria-keyshortcuts="Control+p">
+              Print / Report
+            </button>
             <button id="refresh-button" class="button button-secondary" type="button">Refresh</button>
 
             <div id="session-control" class="session-control">
               <div id="session-profile" class="session-profile" hidden>
-                <span id="session-user" class="session-user">Guest</span>
-                <span id="session-role" class="role-badge">Executive</span>
+                <span class="session-avatar" aria-hidden="true">C</span>
+                <span class="session-copy">
+                  <span id="session-user" class="session-user">Guest</span>
+                  <span id="session-role" class="role-badge">Guest</span>
+                </span>
               </div>
               <button id="login-button" class="button button-secondary" type="button">Login</button>
               <button id="logout-button" class="button button-quiet" type="button" hidden>Logout</button>
@@ -88,6 +95,10 @@
 
         <main class="main-content">
           <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+          <div id="chart-filter-status" class="filter-status" role="status" aria-live="polite" hidden>
+            <span id="chart-filter-text"></span>
+            <button id="chart-filter-clear" class="button button-quiet" type="button">Clear filter</button>
+          </div>
 
           <section id="overview" class="view-section" aria-labelledby="overview-title">
             <div class="page-heading">
@@ -106,21 +117,25 @@
               <article class="kpi-card kpi-accent">
                 <span class="kpi-label">Net sales</span>
                 <strong id="sales-total" class="kpi-value">—</strong>
+                <span id="sales-delta" class="delta-badge" hidden></span>
                 <span id="sales-currency" class="kpi-caption">Across all currencies</span>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Order lines</span>
                 <strong id="orders-total" class="kpi-value">—</strong>
+                <span id="orders-delta" class="delta-badge" hidden></span>
                 <span class="kpi-caption">Warehouse sales lines</span>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Delivery attempts</span>
                 <strong id="deliveries-total" class="kpi-value">—</strong>
+                <span id="deliveries-delta" class="delta-badge" hidden></span>
                 <span class="kpi-caption">Recorded fulfillment attempts</span>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Delivery success</span>
                 <strong id="delivery-rate" class="kpi-value">—</strong>
+                <span id="delivery-rate-delta" class="delta-badge" hidden></span>
                 <span class="kpi-caption">Delivered / total attempts</span>
               </article>
             </div>
@@ -134,8 +149,26 @@
                   </div>
                   <span id="sales-trend-caption" class="muted">Net sales by day</span>
                 </div>
-                <canvas id="sales-chart" width="720" height="270" role="img" aria-label="Daily sales trend chart"></canvas>
+                <div class="chart-canvas-wrap">
+                  <canvas id="sales-chart" width="720" height="270" role="img" aria-label="Daily sales trend chart"></canvas>
+                  <div id="sales-chart-tooltip" class="chart-tooltip" role="status" hidden></div>
+                </div>
                 <div id="sales-chart-legend" class="chart-legend"></div>
+              </article>
+
+              <article class="panel chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Daily volume</p>
+                    <h2>Units sold trend</h2>
+                  </div>
+                  <span id="units-trend-caption" class="muted">Units by day</span>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="units-chart" width="720" height="270" role="img" aria-label="Daily units sold trend chart"></canvas>
+                  <div id="units-chart-tooltip" class="chart-tooltip" role="status" hidden></div>
+                </div>
+                <div id="units-chart-legend" class="chart-legend"></div>
               </article>
 
               <article class="panel chart-panel">
@@ -146,8 +179,26 @@
                   </div>
                   <span class="muted">Attempts by warehouse</span>
                 </div>
-                <canvas id="delivery-chart" width="560" height="270" role="img" aria-label="Delivery attempts by warehouse chart"></canvas>
+                <div class="chart-canvas-wrap">
+                  <canvas id="delivery-chart" width="560" height="270" role="img" aria-label="Delivery attempts by warehouse chart"></canvas>
+                  <div id="delivery-chart-tooltip" class="chart-tooltip" role="status" hidden></div>
+                </div>
                 <div id="delivery-chart-legend" class="chart-legend"></div>
+              </article>
+
+              <article class="panel chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Warehouse share</p>
+                    <h2>Delivery distribution</h2>
+                  </div>
+                  <span class="muted">Share of attempts</span>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="delivery-donut-chart" width="560" height="270" role="img" aria-label="Delivery attempts share by warehouse donut chart"></canvas>
+                  <div id="delivery-donut-tooltip" class="chart-tooltip" role="status" hidden></div>
+                </div>
+                <div id="delivery-donut-legend" class="chart-legend"></div>
               </article>
             </div>
 
@@ -199,7 +250,7 @@
                   <h2>Daily sales</h2>
                 </div>
                 <div class="table-actions">
-                  <input id="sales-search" class="table-search" type="search" placeholder="Search sales…" aria-label="Search sales">
+                  <input id="sales-search" class="table-search" type="search" placeholder="Search sales…" aria-label="Search sales" aria-keyshortcuts="/">
                   <button class="button button-secondary" type="button" data-export="sales">Export CSV</button>
                 </div>
               </div>
@@ -215,7 +266,7 @@
                   <h2>Delivery summary</h2>
                 </div>
                 <div class="table-actions">
-                  <input id="delivery-search" class="table-search" type="search" placeholder="Search deliveries…" aria-label="Search deliveries">
+                  <input id="delivery-search" class="table-search" type="search" placeholder="Search deliveries…" aria-label="Search deliveries" aria-keyshortcuts="/">
                   <button class="button button-secondary" type="button" data-export="deliveries">Export CSV</button>
                 </div>
               </div>
@@ -240,12 +291,25 @@
                   <h2>Customer directory</h2>
                 </div>
                 <div class="table-actions">
-                  <input id="customer-search" class="table-search" type="search" placeholder="Search customers…" aria-label="Search customers">
+                  <input id="customer-search" class="table-search" type="search" placeholder="Search customers…" aria-label="Search customers" aria-keyshortcuts="/">
                   <button class="button button-secondary" type="button" data-export="customers">Export CSV</button>
                 </div>
               </div>
               <div id="customer-table" class="table-wrap">
                 <p class="empty-state">Loading masked customer view…</p>
+              </div>
+            </article>
+
+            <article id="customer-history-panel" class="panel customer-history-panel" hidden>
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SCD2 version history</p>
+                  <h2 id="customer-history-title">Customer history</h2>
+                </div>
+                <button id="customer-history-close" class="button button-quiet" type="button">Close</button>
+              </div>
+              <div id="customer-history-table" class="table-wrap">
+                <p class="empty-state">Select a masked customer to inspect version history.</p>
               </div>
             </article>
           </section>
@@ -297,6 +361,19 @@
               </div>
               <div id="pipeline-runs-table" class="table-wrap">
                 <p class="empty-state">Loading pipeline runs…</p>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Validation outcomes</p>
+                  <h2>Data Quality / quarantined records</h2>
+                </div>
+                <span class="muted">Latest 20 runs by pipeline</span>
+              </div>
+              <div id="quality-breakdown-table" class="table-wrap">
+                <p class="empty-state">Loading quality breakdown…</p>
               </div>
             </article>
 

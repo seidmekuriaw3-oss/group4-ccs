@@ -187,10 +187,23 @@ def get_masked_customers(limit: int = 10) -> list[dict[str, Any]]:
     )
 
 
-def get_metrics(
-    start_date: date | None = None, end_date: date | None = None
-) -> dict[str, Any]:
-    start, end = _date_window(start_date, end_date)
+def get_customer_history(customer_key: int) -> list[dict[str, Any]]:
+    rows = _fetch_all(
+        """
+        SELECT customer_key, effective_from,
+               effective_to::text AS effective_to, is_current
+        FROM ccs.get_customer_history(%s)
+        """,
+        (customer_key,),
+    )
+    for row in rows:
+        effective_to = row.get("effective_to")
+        if isinstance(effective_to, str) and effective_to.startswith("9999-12-31"):
+            row["effective_to"] = "infinity"
+    return rows
+
+
+def _metric_rows(start: date, end: date) -> dict[str, list[dict[str, Any]]]:
     sales = _fetch_all(
         """
         SELECT currency_code,
@@ -223,11 +236,26 @@ def get_metrics(
         """,
         (start, end),
     )
+    return {"sales": sales, "deliveries": deliveries}
+
+
+def get_metrics(
+    start_date: date | None = None, end_date: date | None = None
+) -> dict[str, Any]:
+    start, end = _date_window(start_date, end_date)
+    current = _metric_rows(start, end)
+    previous_end = start - timedelta(days=1)
+    previous_start = previous_end - (end - start)
+    previous = _metric_rows(previous_start, previous_end)
     return {
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
-        "sales": sales,
-        "deliveries": deliveries,
+        **current,
+        "previous": {
+            "start_date": previous_start.isoformat(),
+            "end_date": previous_end.isoformat(),
+            **previous,
+        },
     }
 
 

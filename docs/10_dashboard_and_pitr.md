@@ -13,6 +13,7 @@ appropriate reporting role; do not use the bootstrap superuser in production.
 |---|---|
 | `GET /api/analytics/overview` | KPI and ETL health overview |
 | `GET /api/analytics/customers?limit=10` | Masked customer view only |
+| `GET /api/analytics/customers/{customer_key}/history` | Masked SCD2 version metadata only |
 | `GET /api/sales/summary` | Date-filtered daily sales aggregates |
 | `GET /api/deliveries/summary` | Date-filtered delivery aggregates |
 | `GET /api/health/live` | Process liveness (no database call) |
@@ -49,8 +50,9 @@ python -m pytest dashboard\backend\tests -q
 
 The dashboard has a sidebar for Overview, Sales & Deliveries, Customers, and
 ETL & Quality. It includes 7D/30D/All presets, dark/light themes, manual
-refresh, Canvas charts, table search, and CSV export. All charts use local
-Canvas drawing and have no external network dependency.
+refresh, Canvas charts with hover details and click filtering, sortable
+paginated tables, table search with `/`, CSV export, and print/report output.
+All charts use local Canvas drawing and have no external network dependency.
 
 Authentication is optional and intended for local/demo use. Copy `.env.example`
 to `.env`, set a unique `DASHBOARD_AUTH_SECRET`, and replace the local demo
@@ -60,6 +62,10 @@ password. The example login is `demo` with
 The login creates an HttpOnly session cookie and also returns a bearer token
 for API/tool use. Logout clears the cookie. The frontend calls `/api/auth/me`
 on load and shows the active user and role badge.
+
+The customer history endpoint uses a security-definer metadata-only database
+function. It returns `customer_key`, `effective_from`, `effective_to`, and
+`is_current`; it never returns raw customer contact fields.
 
 The ETL & Quality view reads `/api/health/pipelines` and
 `/api/health/runs?limit=20`. The runs endpoint uses a security-definer database

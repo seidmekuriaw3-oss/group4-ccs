@@ -190,15 +190,49 @@ BEGIN
 END
 $$;
 
+CREATE OR REPLACE FUNCTION ccs.get_customer_history(
+    p_customer_key bigint
+)
+RETURNS TABLE (
+    customer_key bigint,
+    effective_from timestamptz,
+    effective_to timestamptz,
+    is_current boolean
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, ccs
+AS $$
+BEGIN
+    IF p_customer_key IS NULL OR p_customer_key < 1 THEN
+        RAISE EXCEPTION 'customer_key must be a positive integer'
+            USING ERRCODE = '22023';
+    END IF;
+
+    RETURN QUERY
+    SELECT
+        customer.customer_key,
+        customer.effective_from,
+        customer.effective_to,
+        customer.is_current
+    FROM warehouse.dim_customer AS customer
+    WHERE customer.customer_key = p_customer_key
+    ORDER BY customer.effective_from;
+END
+$$;
+
 ALTER FUNCTION ccs.fulfillment_minutes(timestamptz, timestamptz) OWNER TO dba_admin;
 ALTER FUNCTION ccs.get_watermark_status(text, text, interval) OWNER TO dba_admin;
 ALTER FUNCTION ccs.get_pipeline_health(interval) OWNER TO dba_admin;
 ALTER FUNCTION ccs.get_pipeline_runs(integer) OWNER TO dba_admin;
+ALTER FUNCTION ccs.get_customer_history(bigint) OWNER TO dba_admin;
 
 REVOKE ALL ON FUNCTION ccs.fulfillment_minutes(timestamptz, timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ccs.get_watermark_status(text, text, interval) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ccs.get_pipeline_health(interval) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ccs.get_pipeline_runs(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ccs.get_customer_history(bigint) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA ccs TO analyst, exec_dashboard, ops_manager;
 GRANT EXECUTE ON FUNCTION ccs.fulfillment_minutes(timestamptz, timestamptz)
@@ -209,5 +243,7 @@ GRANT EXECUTE ON FUNCTION ccs.get_pipeline_health(interval)
     TO dba_admin, etl_service, analyst, exec_dashboard, ops_manager;
 GRANT EXECUTE ON FUNCTION ccs.get_pipeline_runs(integer)
     TO dba_admin, etl_service, analyst, exec_dashboard, ops_manager;
+GRANT EXECUTE ON FUNCTION ccs.get_customer_history(bigint)
+    TO dba_admin, analyst, exec_dashboard, ops_manager;
 
 COMMIT;
